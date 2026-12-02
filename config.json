@@ -18,7 +18,7 @@
         "bronze": 1
     },
     "client": {
-        "defaultLanguage": "en",
+        "defaultLanguage": "de",
         "playersPerPage": 100,
         "playerCacheUUIDPrefix": 2,
         "serverName": "Die Crafter Staffel 2",
