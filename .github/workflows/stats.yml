@@ -1,0 +1,78 @@
+name: Stats aktualisieren
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: stats
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      REMOTE_WORLD: /world
+      MCSTATS_URL: https://github.com/pdinklag/MinecraftStats/releases/download/v3.3.1
+    steps:
+      - name: Repository holen
+        uses: actions/checkout@v4
+
+      - name: Java installieren
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: MinecraftStats herunterladen
+        run: |
+          curl -fsSL -o cli.zip "$MCSTATS_URL/MinecraftStatsCLI.zip"
+          unzip -o -q cli.zip -d cli
+          if [ ! -f docs/index.html ]; then
+            curl -fsSL -o web.zip "$MCSTATS_URL/MinecraftStatsWeb.zip"
+            unzip -o -q web.zip -d docs
+          fi
+
+      - name: lftp installieren
+        run: sudo apt-get update && sudo apt-get install -y lftp
+
+      - name: Stats vom Server holen
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_PORT: ${{ secrets.SFTP_PORT }}
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.SFTP_PASS }}
+        run: |
+          mkdir -p server/world
+          lftp -e "set sftp:auto-confirm yes; set net:max-retries 2; open --env-password -u $SFTP_USER -p $SFTP_PORT sftp://$SFTP_HOST; mirror --verbose $REMOTE_WORLD/players/stats server/world/stats; mirror --verbose $REMOTE_WORLD/players/advancements server/world/advancements; mget -O server /usercache.json /banned-players.json /ops.json; bye"
+          echo "Anzahl Spieler-Dateien:"
+          ls server/world/stats | wc -l
+
+      - name: Rankings berechnen
+        run: java -jar cli/MinecraftStatsCLI.jar config.json
+
+      - name: Ergebnis im Repository speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          git diff --staged --quiet || git commit -m "Stats-Update"
+          git push
+
+      - name: Website verpacken
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Website veroeffentlichen
+        id: deploy
+        uses: actions/deploy-pages@v4
