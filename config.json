@@ -1,0 +1,36 @@
+{
+    "server": {
+        "sources": [
+            {
+                "path": "server",
+                "worldName": "world"
+            }
+        ]
+    },
+    "data": {
+        "documentRoot": "docs",
+        "eventsDir": "cli/events",
+        "statsDir": "cli/stats"
+    },
+    "crown": {
+        "silver": 2,
+        "gold": 4,
+        "bronze": 1
+    },
+    "client": {
+        "defaultLanguage": "en",
+        "playersPerPage": 100,
+        "playerCacheUUIDPrefix": 2,
+        "serverName": "Die Crafter Staffel 2",
+        "showLastOnline": true
+    },
+    "players": {
+        "inactiveDays": 30,
+        "updateInactive": false,
+        "profileUpdateInterval": 3,
+        "minPlaytime": 30,
+        "excludeBanned": true,
+        "excludeOps": false,
+        "excludeUUIDs": []
+    }
+}
