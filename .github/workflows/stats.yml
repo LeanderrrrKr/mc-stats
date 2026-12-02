@@ -1,4 +1,4 @@
-name: Stats aktualisieren
+name: Stats aktualisieren 
 
 on:
   schedule:
